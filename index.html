@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#080808">
+<title>Проверка соединения</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:#050505;color:#f2f2f2;font-family:Arial,sans-serif;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+.panel{width:100%;max-width:480px;min-height:100vh;border:1px solid #5d1010;background:linear-gradient(160deg,#180707,#080808 65%);padding:28px 20px;box-shadow:0 0 40px #75000066;position:relative}
+.mark{font:bold 12px monospace;color:#ff5252;letter-spacing:2px;margin-bottom:12px}
+h1{font-size:32px;line-height:1.1;margin:10px 0 18px;color:#fff;text-shadow:0 0 10px #ff000066}
+p{font:15px/1.55 monospace;color:#ddd;margin-bottom:8px}
+.glitch{animation:glitch 0.3s infinite}
+@keyframes glitch{
+  0%,100%{transform:translate(0)}
+  20%{transform:translate(-2px,1px)}
+  40%{transform:translate(2px,-1px)}
+  60%{transform:translate(-1px,2px)}
+  80%{transform:translate(1px,-2px)}
+}
+.bar-wrap{margin:18px 0 8px}
+.bar-label{font:12px monospace;color:#ff7777;margin-bottom:4px}
+.bar{height:10px;background:#222;border-radius:2px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#e52b2b,#ff5555);transition:width 0.4s ease}
+.status{font:13px monospace;color:#ff7777;margin:12px 0}
+.log{background:#111;border:1px solid #333;padding:10px;font:11px/1.4 monospace;color:#0f0;height:130px;overflow:hidden;margin:16px 0;border-radius:4px}
+.log div{opacity:0;animation:fade 0.4s forwards}
+@keyframes fade{to{opacity:1}}
+button{width:100%;margin-top:20px;padding:15px;border:0;background:#e6e6e6;color:#111;font-weight:bold;font-size:17px;border-radius:6px;cursor:pointer;display:none}
+button:active{transform:scale(0.98)}
+.flash{position:fixed;inset:0;background:#ff000033;pointer-events:none;opacity:0;animation:flash 2.5s infinite}
+@keyframes flash{0%,100%{opacity:0}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="flash"></div>
+<main class="panel">
+  <div class="mark">SECURITY SYSTEM // DEMO</div>
+  <h1 class="glitch">ВНИМАНИЕ!</h1>
+  <p>Ваше устройство обнаружено в сети.</p>
+  <p>Запущено копирование всех данных: личных переписок, фотографий, видео, контактов и документов.</p>
+  <p id="lastText">Все дание передаються на другое устройство твой телефон под моим контролем…</p>
+
+  <div class="bar-wrap">
+    <div class="bar-label" id="barLabel">Инициализация сканирования...</div>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+  </div>
+
+  <div class="status" id="status">Подключение к устройству...</div>
+
+  <div class="log" id="log"></div>
+
+  <button id="closeBtn">Готово</button>
+</main>
+
+<script>
+const log = document.getElementById('log');
+const fill = document.getElementById('fill');
+const barLabel = document.getElementById('barLabel');
+const status = document.getElementById('status');
+const closeBtn = document.getElementById('closeBtn');
+
+// Sound (beeps)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq = 800, duration = 0.12) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+function vibrate() {
+  if (navigator.vibrate) navigator.vibrate(200);
+}
+
+// Realistic logs with random numbers
+const baseLines = [
+  () => `Scanning device ID: ${Math.floor(Math.random()*900000+100000)}`,
+  () => `Found ${Math.floor(Math.random()*800+700)} photos`,
+  () => `Found ${Math.floor(Math.random()*2000+1500)} messages`,
+  () => `Found ${Math.floor(Math.random()*150+80)} contacts`,
+  () => `Found ${Math.floor(Math.random()*40+20)} videos`,
+  () => `Encrypting data block ${Math.floor(Math.random()*99+1)}...`,
+  () => `Uploading to remote server (${Math.floor(Math.random()*40+10)}%)`,
+  () => `Progress: ${Math.floor(Math.random()*20+30)}%`,
+  () => `Progress: ${Math.floor(Math.random()*20+60)}%`,
+  () => `Progress: ${Math.floor(Math.random()*10+85)}%`,
+  () => "Almost done...",
+  () => "Transfer complete. Device locked."
+];
+
+let i = 0;
+function addLine(){
+  if(i >= baseLines.length) return;
+  const div = document.createElement('div');
+  div.textContent = '> ' + baseLines[i]();
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  beep(700 + i*30, 0.08);
+  if (i % 2 === 0) vibrate();
+  i++;
+  setTimeout(addLine, 650);
+}
+addLine();
+
+const stages = [
+  {label: "Сканирование галереи...", pct: 25},
+  {label: "Копирование фото...", pct: 48},
+  {label: "Копирование сообщений...", pct: 71},
+  {label: "Шифрование данных...", pct: 90},
+  {label: "Отправка на сервер...", pct: 100}
+];
+
+let stage = 0;
+function nextStage(){
+  if(stage >= stages.length){
+    status.textContent = "Копирование завершено. Устройство под контролем.";
+    barLabel.textContent = "Готово";
+    closeBtn.style.display = 'block';
+    beep(400, 0.3);
+    vibrate();
+    return;
+  }
+  const s = stages[stage];
+  barLabel.textContent = s.label;
+  fill.style.width = s.pct + '%';
+  status.textContent = s.label + ' ' + s.pct + '%';
+  beep(900, 0.1);
+  vibrate();
+  stage++;
+  setTimeout(nextStage, 1700);
+}
+setTimeout(nextStage, 1000);
+
+closeBtn.addEventListener('click', () => {
+  window.close();
+  setTimeout(() => {
+    window.location.replace('about:blank');
+  }, 50);
+});
+</script>
+</body>
+</html>
